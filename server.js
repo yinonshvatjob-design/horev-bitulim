@@ -341,7 +341,7 @@ app.get('/api/requests', authenticateToken, async (req, res) => {
 
 // POST /api/requests (Submit Request with 48h check)
 app.post('/api/requests', authenticateToken, async (req, res) => {
-  const { applicantId, applicantName, applicantEmail, group, startDate, endDate, requestedMeals, reason, mandatoryConfirmed } = req.body;
+  const { applicantId, applicantName, applicantEmail, group, selectionMode, studentCount, customGroupName, startDate, endDate, requestedMeals, reason, mandatoryConfirmed } = req.body;
 
   // Authorization Enforcement: Coordinators cannot submit for others
   if (req.user.role !== 'ADMIN' && applicantId !== req.user.id) {
@@ -442,6 +442,11 @@ function formatHebrewDeadline(d) {
     applicantName: sanitizeHtml(applicantName),
     applicantEmail: sanitizeHtml(applicantEmail),
     group: sanitizeHtml(group),
+    ...(selectionMode === 'students' && parseInt(studentCount, 10) > 0 ? {
+      selectionMode: 'students',
+      studentCount: parseInt(studentCount, 10),
+      customGroupName: sanitizeHtml(customGroupName || '')
+    } : {}),
     startDate,
     endDate,
     requestedMeals,

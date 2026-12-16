@@ -781,6 +781,64 @@ window.selectAllClasses = function() {
   updateSelectedClassPills();
 };
 
+let currentTargetSelectionMode = 'classes';
+
+window.setTargetSelectionMode = function(mode) {
+  currentTargetSelectionMode = mode === 'students' ? 'students' : 'classes';
+  const classesContainer = document.getElementById('classMultiSelectContainer');
+  const studentsContainer = document.getElementById('customStudentsGroupContainer');
+  const classesBtn = document.getElementById('targetModeClassesBtn');
+  const studentsBtn = document.getElementById('targetModeStudentsBtn');
+
+  if (currentTargetSelectionMode === 'students') {
+    if (classesContainer) {
+      classesContainer.classList.remove('open');
+      classesContainer.style.display = 'none';
+    }
+    if (studentsContainer) studentsContainer.style.display = 'block';
+    if (classesBtn) {
+      classesBtn.classList.remove('btn-primary');
+      classesBtn.classList.add('btn-outline-primary');
+    }
+    if (studentsBtn) {
+      studentsBtn.classList.remove('btn-outline-primary');
+      studentsBtn.classList.add('btn-primary');
+    }
+    const countInput = document.getElementById('customStudentCountInput');
+    if (countInput) countInput.focus();
+    updateStudentsGroupPreview();
+  } else {
+    if (classesContainer) classesContainer.style.display = 'block';
+    if (studentsContainer) studentsContainer.style.display = 'none';
+    if (classesBtn) {
+      classesBtn.classList.remove('btn-outline-primary');
+      classesBtn.classList.add('btn-primary');
+    }
+    if (studentsBtn) {
+      studentsBtn.classList.remove('btn-primary');
+      studentsBtn.classList.add('btn-outline-primary');
+    }
+  }
+};
+
+window.updateStudentsGroupPreview = function() {
+  const countVal = parseInt(document.getElementById('customStudentCountInput')?.value || '', 10);
+  const nameVal = (document.getElementById('customGroupNameInput')?.value || '').trim();
+  const previewEl = document.getElementById('customStudentsPreview');
+  if (!previewEl) return;
+
+  if (countVal > 0 && nameVal) {
+    previewEl.style.display = 'block';
+    previewEl.innerHTML = `<i class="fa-solid fa-circle-check text-success"></i> יירשם בבקשה כ: <strong>${escapeHtml(nameVal)} (${countVal} תלמידים)</strong>`;
+  } else if (countVal > 0 || nameVal) {
+    previewEl.style.display = 'block';
+    previewEl.innerHTML = `<i class="fa-solid fa-circle-info text-primary"></i> יש למלא גם מספר תלמידים וגם את שם הקבוצה / המגמה.`;
+  } else {
+    previewEl.style.display = 'none';
+    previewEl.innerHTML = '';
+  }
+};
+
 window.clearAllClasses = function() {
   document.querySelectorAll('input[name="targetClasses"]').forEach(cb => cb.checked = false);
   document.querySelectorAll('.grade-all-cb').forEach(cb => cb.checked = false);
@@ -788,6 +846,11 @@ window.clearAllClasses = function() {
   const otherInput = document.getElementById('otherCustomGroupInput');
   if (otherWrapper) otherWrapper.style.display = 'none';
   if (otherInput) otherInput.value = '';
+  const countInput = document.getElementById('customStudentCountInput');
+  const nameInput = document.getElementById('customGroupNameInput');
+  if (countInput) countInput.value = '';
+  if (nameInput) nameInput.value = '';
+  updateStudentsGroupPreview();
   updateSelectedClassPills();
 };
 
@@ -1020,10 +1083,32 @@ async function handleFormSubmit(e) {
     return;
   }
 
-  const group = getSelectedGroupFormattedString();
-  if (!group) {
-    showToast('יש לבחור לפחות כיתה אחת או שכבה מהרשימה (סימון מרובה)', 'warning');
-    return;
+  let group = '';
+  let studentCount = null;
+  let customGroupName = '';
+
+  if (currentTargetSelectionMode === 'students') {
+    const rawCount = parseInt(document.getElementById('customStudentCountInput')?.value || '', 10);
+    const rawName = (document.getElementById('customGroupNameInput')?.value || '').trim();
+    if (!rawCount || rawCount < 1) {
+      showToast('יש להזין מספר תלמידים תקין (לפחות 1)', 'warning');
+      document.getElementById('customStudentCountInput')?.focus();
+      return;
+    }
+    if (!rawName) {
+      showToast('יש להזין את שם הקבוצה או המגמה', 'warning');
+      document.getElementById('customGroupNameInput')?.focus();
+      return;
+    }
+    studentCount = rawCount;
+    customGroupName = rawName;
+    group = `${rawName} (${rawCount} תלמידים)`;
+  } else {
+    group = getSelectedGroupFormattedString();
+    if (!group) {
+      showToast('יש לבחור לפחות כיתה אחת או שכבה מהרשימה (סימון מרובה)', 'warning');
+      return;
+    }
   }
 
   const startDate = document.getElementById('startDateInput').value;
@@ -1051,6 +1136,8 @@ async function handleFormSubmit(e) {
     applicantName: AppStore.currentUser.name,
     applicantEmail: applicantEmail,
     group,
+    selectionMode: currentTargetSelectionMode,
+    ...(currentTargetSelectionMode === 'students' ? { studentCount, customGroupName } : {}),
     startDate,
     endDate,
     requestedMeals: selectedMeals,

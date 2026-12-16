@@ -214,9 +214,19 @@
         <div class="card-body">
           <form id="cancellationForm">
             <div class="form-row">
-              <!-- Class / Grade Multi-Select -->
+              <!-- Class / Grade Multi-Select OR Custom Student Count & Group/Track -->
               <div class="form-group col-md-6">
-                <label><i class="fa-solid fa-users-rectangle"></i> בחירת כיתות / שכבות (סימון מרובה) *</label>
+                <label><i class="fa-solid fa-users-rectangle"></i> למי מיועד הביטול? *</label>
+                <div class="target-mode-toggle" style="display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
+                  <button type="button" id="targetModeClassesBtn" class="btn btn-sm btn-primary" onclick="setTargetSelectionMode('classes')" style="flex: 1; min-width: 140px; font-weight: 600;">
+                    <i class="fa-solid fa-users-rectangle"></i> לפי כיתות / שכבות
+                  </button>
+                  <button type="button" id="targetModeStudentsBtn" class="btn btn-sm btn-outline-primary" onclick="setTargetSelectionMode('students')" style="flex: 1; min-width: 180px; font-weight: 600;">
+                    <i class="fa-solid fa-user-group"></i> לפי מספר תלמידים + קבוצה / מגמה
+                  </button>
+                </div>
+
+                <!-- Mode 1: Classes & Grades Multi-Select -->
                 <div class="multi-select-container" id="classMultiSelectContainer">
                   <div class="multi-select-trigger" id="classMultiSelectTrigger" onclick="toggleClassDropdown()" tabindex="0">
                     <div class="selected-pills-wrapper" id="selectedPillsWrapper">
@@ -361,6 +371,25 @@
                       </button>
                     </div>
                   </div>
+                </div>
+
+                <!-- Mode 2: Specific Student Count + Group / Track Name -->
+                <div id="customStudentsGroupContainer" style="display: none; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 12px;">
+                  <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <div style="flex: 0 0 135px;">
+                      <label for="customStudentCountInput" style="font-size: 0.85rem; margin-bottom: 4px; display: block; font-weight: 600;">
+                        <i class="fa-solid fa-hashtag"></i> מספר תלמידים *
+                      </label>
+                      <input type="number" id="customStudentCountInput" class="form-control" min="1" max="1000" step="1" placeholder="לדוגמה: 18" oninput="updateStudentsGroupPreview()">
+                    </div>
+                    <div style="flex: 1; min-width: 180px;">
+                      <label for="customGroupNameInput" style="font-size: 0.85rem; margin-bottom: 4px; display: block; font-weight: 600;">
+                        <i class="fa-solid fa-tag"></i> שם הקבוצה / המגמה *
+                      </label>
+                      <input type="text" id="customGroupNameInput" class="form-control" placeholder="לדוגמה: מגמת פיזיקה / נבחרת כדורסל / מקהלה" oninput="updateStudentsGroupPreview()">
+                    </div>
+                  </div>
+                  <div id="customStudentsPreview" class="small text-muted" style="margin-top: 8px; display: none;"></div>
                 </div>
               </div>
 
@@ -880,6 +909,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
 
   <!-- Main JavaScript File -->
-  <script src="app.js?v=44.0"></script>
+  <script src="app.js?v=45.0"></script>
 </body>
 </html>
