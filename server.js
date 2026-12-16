@@ -6,6 +6,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
@@ -90,7 +91,17 @@ const requireAdmin = (req, res, next) => {
 };
 
 app.get('/api/admin/template', authenticateToken, requireAdmin, (req, res) => {
-  res.sendFile(path.join(__dirname, 'server', 'admin-template.html'));
+  const candidates = [
+    path.join(__dirname, 'server', 'admin-template.html'),
+    path.join(process.cwd(), 'server', 'admin-template.html')
+  ];
+  const foundPath = candidates.find(p => fs.existsSync(p));
+  if (!foundPath) {
+    console.error('Admin template not found in candidates:', candidates);
+    return res.status(404).send('תבנית הניהול לא נמצאה בשרת');
+  }
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(fs.readFileSync(foundPath, 'utf8'));
 });
 
 app.get('/api/health/db', async (req, res) => {

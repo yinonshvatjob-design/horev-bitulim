@@ -440,12 +440,70 @@ async function handleLogin(role, id, pass = '') {
 
 window.handleLogout = function() {
   AppStore.currentUser = null;
+  AppStore.adminTemplateLoaded = false;
+  adminTemplatePromise = null;
+  const manageUsersEl = document.getElementById('manageUsersView');
+  const emailSettingsEl = document.getElementById('emailSettingsView');
+  if (manageUsersEl) manageUsersEl.innerHTML = '';
+  if (emailSettingsEl) emailSettingsEl.innerHTML = '';
   if (tokenExpiryTimer) clearTimeout(tokenExpiryTimer);
   localStorage.removeItem('horev_current_user');
   localStorage.removeItem('horev_auth_token');
   showLoginScreen();
   showToast('התנתקת בהצלחה מהמערכת', 'info');
 };
+
+let adminTemplatePromise = null;
+async function ensureAdminTemplateLoaded() {
+  if (!AppStore.currentUser || AppStore.currentUser.role !== 'ADMIN') return false;
+  if (AppStore.adminTemplateLoaded && document.getElementById('adminsTbody')) return true;
+  if (adminTemplatePromise) return adminTemplatePromise;
+
+  adminTemplatePromise = (async () => {
+    try {
+      const res = await apiFetch('/admin/template');
+      if (!res.ok) {
+        console.error('Failed to load admin template:', res.status);
+        return false;
+      }
+      const html = await res.text();
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+
+      const tplUsers = doc.getElementById('manageUsersView');
+      const tplEmail = doc.getElementById('emailSettingsView');
+      const domUsers = document.getElementById('manageUsersView');
+      const domEmail = document.getElementById('emailSettingsView');
+
+      if (tplUsers && domUsers) {
+        domUsers.innerHTML = tplUsers.innerHTML;
+      }
+      if (tplEmail && domEmail) {
+        domEmail.innerHTML = tplEmail.innerHTML;
+      }
+
+      // Bind dynamic modal trigger inside loaded template
+      const addUserBtn = document.getElementById('showAddUserModalBtn');
+      if (addUserBtn && !addUserBtn.dataset.bound) {
+        addUserBtn.dataset.bound = '1';
+        addUserBtn.addEventListener('click', () => {
+          const modal = document.getElementById('addUserModal');
+          if (modal) modal.style.display = 'flex';
+        });
+      }
+
+      AppStore.adminTemplateLoaded = true;
+      return true;
+    } catch (err) {
+      console.error('Error loading admin template:', err);
+      return false;
+    } finally {
+      adminTemplatePromise = null;
+    }
+  })();
+
+  return adminTemplatePromise;
+}
 
 window.forceCleanReset = function() {
   try {
@@ -524,7 +582,11 @@ function showMainApp() {
 
   // Load Data
   fetchRequestsData();
-  fetchUsersData();
+  if (isSoftwareManager) {
+    ensureAdminTemplateLoaded().then(() => fetchUsersData());
+  } else {
+    fetchUsersData();
+  }
 }
 
 window.switchTab = function(tabId) {
@@ -1854,7 +1916,20 @@ window.handleSaveWebhookUrl = async function(e) {
 };
 
 async function renderUsersTable() {
-  if (AppStore.currentUser.role !== 'ADMIN') return;
+  if (!AppStore.currentUser || AppStore.currentUser.role !== 'ADMIN') return;
+
+  const loaded = await ensureAdminTemplateLoaded();
+  if (!loaded) {
+    const container = document.getElementById('manageUsersView');
+    if (container && !container.innerHTML.trim()) {
+      container.innerHTML = '<div class="alert alert-danger">שגיאה בטעינת מסך ניהול הרשאות ורכזים. אנא רענן את הדף (F5).</div>';
+    }
+    return;
+  }
+
+  if ((!AppStore.admins || AppStore.admins.length === 0) || (!AppStore.coordinators || AppStore.coordinators.length === 0)) {
+    await fetchUsersData();
+  }
 
   renderAdminsTable();
 
@@ -2085,7 +2160,11 @@ window.deleteUser = async function(id) {
 };
 
 async function renderEmailLogs() {
-  if (AppStore.currentUser.role !== 'ADMIN') return;
+  if (!AppStore.currentUser || AppStore.currentUser.role !== 'ADMIN') return;
+
+  const loaded = await ensureAdminTemplateLoaded();
+  if (!loaded) return;
+  await fetchWebhookUrl();
 
   const container = document.getElementById('emailLogContainer');
   if (!container) return;
