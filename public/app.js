@@ -821,7 +821,7 @@ function updateSelectedClassPills() {
   if (countBadge) countBadge.textContent = `${selectedCbs.length} נבחרו`;
 
   if (selectedCbs.length === 0) {
-    wrapper.innerHTML = `<span class="placeholder-text">לחץ לבחירת כיתות (ז' עד י''ב - 6 כיתות לשכבה)...</span>`;
+    wrapper.innerHTML = `<span class="placeholder-text">לחץ לבחירת כיתות או שכבות (ז' עד י''ב)...</span>`;
     return;
   }
 
@@ -852,7 +852,7 @@ function updateSelectedClassPills() {
       if (g.cbs.length > 0) {
         const checkedInGrade = g.cbs.filter(cb => cb.checked);
         if (checkedInGrade.length === g.cbs.length) {
-          displayTokens.push(`${g.name} (כל 6 הכיתות)`);
+          displayTokens.push(`${g.name} (כל ${g.cbs.length} הכיתות)`);
         } else if (checkedInGrade.length > 0) {
           checkedInGrade.forEach(cb => {
             displayTokens.push(cb.value.replace('כיתה ', ''));
@@ -946,7 +946,7 @@ function getSelectedGroupFormattedString() {
     if (g.cbs.length > 0) {
       const checkedInGrade = g.cbs.filter(cb => cb.checked);
       if (checkedInGrade.length === g.cbs.length) {
-        formattedTokens.push(`${g.name} (כל 6 הכיתות)`);
+        formattedTokens.push(`${g.name} (כל ${g.cbs.length} הכיתות)`);
       } else if (checkedInGrade.length > 0) {
         checkedInGrade.forEach(cb => formattedTokens.push(cb.value));
       }
