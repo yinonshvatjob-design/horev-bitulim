@@ -14,6 +14,7 @@ const helmet = require('helmet');
 const db = require('./db');
 const centralDb = require('./central_db');
 const mailer = require('./mailer');
+const { reportSecurityLoginAlert } = require('./security_alert');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-key-horev-123';
 
@@ -176,6 +177,16 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
         const token = jwt.sign(userData, JWT_SECRET, { expiresIn: '12h' });
         return res.json({ success: true, token, user: userData });
       } else {
+        await reportSecurityLoginAlert({
+          appName: 'ביטול ארוחות',
+          appUrl: 'https://bitulim.horevit.com',
+          req,
+          outcome: 'FAILED',
+          isAdminAttempt: true,
+          identifier: rawInput,
+          loginMethod: 'מנהל תוכנה ראשי',
+          reason: 'סיסמת מנהל תוכנה שגויה'
+        });
         return res.status(401).json({ success: false, message: 'סיסמת מנהל תוכנה שגויה.' });
       }
     }
@@ -219,6 +230,15 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
       const accessLevel = await centralDb.getEffectivePermission(contact.t_z, contact.classification, 'bitulim');
 
       if (accessLevel === 'none') {
+        await reportSecurityLoginAlert({
+          appName: 'ביטול ארוחות',
+          appUrl: 'https://bitulim.horevit.com',
+          req,
+          outcome: 'BLOCKED',
+          identifier: `${contact.full_name || ''} (${contact.t_z})`,
+          loginMethod: 'הזדהות מוסדית',
+          reason: 'ניסיון כניסה למשתמש ללא הרשאה למערכת ביטולי ארוחות'
+        });
         return res.status(403).json({
           success: false,
           message: 'אין לך הרשאה לגשת למערכת ביטולי ארוחות. פנה למנהל המערכת.'
@@ -255,6 +275,16 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
         }
 
         if (!isMatch) {
+          await reportSecurityLoginAlert({
+            appName: 'ביטול ארוחות',
+            appUrl: 'https://bitulim.horevit.com',
+            req,
+            outcome: 'FAILED',
+            isAdminAttempt: true,
+            identifier: `${contact.full_name || ''} (${contact.t_z})`,
+            loginMethod: 'כניסת מנהל ביטולים',
+            reason: 'סיסמת מנהל שגויה'
+          });
           if (!contact.password) {
             return res.status(500).json({ success: false, message: 'טרם הוגדרה סיסמה ארגונית למנהל זה בפורטל הזהויות' });
           }
@@ -306,6 +336,17 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
       return res.json({ success: true, token, user: userData });
     }
   }
+
+  await reportSecurityLoginAlert({
+    appName: 'ביטול ארוחות',
+    appUrl: 'https://bitulim.horevit.com',
+    req,
+    outcome: 'FAILED',
+    isAdminAttempt: Boolean(pass),
+    identifier: rawInput,
+    loginMethod: 'כניסה למערכת',
+    reason: 'פרטי הזדהות שגויים או לא מורשים'
+  });
 
   return res.status(403).json({
     success: false,
